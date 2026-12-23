@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOEIC Reading AI Studio - Luyện Đề & Xuất Báo Cáo PDF</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PDF.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            /* Theme 1: Matcha Latte (Default) */
+            --bg-main: #FAF8F5;
+            --bg-card: #FFFFFF;
+            --bg-soft: #F2EFE9;
+            --text-main: #2C332B;
+            --text-muted: #687366;
+            --border-color: #E3DED4;
+            --accent-primary: #6B8E63;
+            --accent-hover: #53734C;
+            --accent-soft: #EBF2E9;
+            --accent-text: #3B5436;
+        }
+
+        [data-theme="sakura"] {
+            /* Theme 2: Sakura Milk */
+            --bg-main: #FFF8FA;
+            --bg-card: #FFFFFF;
+            --bg-soft: #FCEEF2;
+            --text-main: #3D2930;
+            --text-muted: #7D5E68;
+            --border-color: #F5DCE3;
+            --accent-primary: #E88D9D;
+            --accent-hover: #D46A7E;
+            --accent-soft: #FDF0F3;
+            --accent-text: #9E3F52;
+        }
+
+        [data-theme="earlgrey"] {
+            /* Theme 3: Earl Grey Cream */
+            --bg-main: #F5F2EB;
+            --bg-card: #FCFBF8;
+            --bg-soft: #EAE5DC;
+            --text-main: #33302E;
+            --text-muted: #6E6862;
+            --border-color: #DCD5C9;
+            --accent-primary: #7A707D;
+            --accent-hover: #5E5561;
+            --accent-soft: #EFECEF;
+            --accent-text: #4B434E;
+        }
+
+        [data-theme="blueberry"] {
+            /* Theme 4: Blueberry Yogurt */
+            --bg-main: #F7F8FC;
+            --bg-card: #FFFFFF;
+            --bg-soft: #ECEFFA;
+            --text-main: #262A40;
+            --text-muted: #5F6685;
+            --border-color: #DCE0F2;
+            --accent-primary: #6C7EE1;
+            --accent-hover: #4F5EC4;
+            --accent-soft: #EEF1FC;
+            --accent-text: #38469E;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .font-serif-title {
+            font-family: 'Lora', serif;
+        }
+
+        .theme-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        .theme-soft {
+            background-color: var(--bg-soft);
+            border-color: var(--border-color);
+        }
+
+        .theme-accent-bg {
+            background-color: var(--accent-primary);
+            color: #FFFFFF;
+        }
+        .theme-accent-bg:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .theme-accent-soft {
+            background-color: var(--accent-soft);
+            color: var(--accent-text);
+            border-color: var(--border-color);
+        }
+
+        .theme-text-muted {
+            color: var(--text-muted);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 9999px;
+        }
+
+        /* Flashcard 3D Flip */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        .loader-spin {
+            border-top-color: var(--accent-primary);
+            animation: spinner 0.9s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Print / Export PDF Mode (Zero Pop-ups Blocked) */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                color: #0F172A !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            header, #toastBanner, #loadingOverlay, #view-import, #view-practice, #view-notebook, #view-summary, .no-print {
+                display: none !important;
+            }
+            #printableReportArea {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+            .print-avoid-break {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- TOP NAVIGATION HEADER -->
+    <header class="theme-card sticky top-0 z-30 border-b px-4 sm:px-6 py-3 shadow-2xs no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="theme-accent-bg w-10 h-10 rounded-2xl flex items-center justify-center shadow-xs shrink-0">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif-title font-bold text-base sm:text-lg tracking-tight flex items-center gap-2">
+                        TOEIC Reading AI Studio
+                        <span class="text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded-full theme-accent-soft border">
+                            Gemini AI
+                        </span>
+                    </h1>
+                    <p class="text-[11px] theme-text-muted hidden md:block">Đọc PDF trực tiếp • Giải thích chi tiết từng câu • Xuất báo cáo PDF</p>
+                </div>
+            </div>
+
+            <!-- Navigation & Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Workspace Nav Tabs -->
+                <div id="workspaceNavTabs" class="hidden flex items-center gap-1 bg-black/5 p-1 rounded-2xl">
+                    <button type="button" id="tabBtnPractice" onclick="window.switchView('practice')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white shadow-2xs transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-check" style="color: var(--accent-primary)"></i>
+                        <span>Luyện từng câu</span>
+                    </button>
+                    <button type="button" id="tabBtnNotebook" onclick="window.switchView('notebook')" class="px-3 py-1.5 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-bookmark text-amber-500"></i>
+                        <span>Flashcards</span>
+                        <span id="notebookCountBadge" class="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">0</span>
+                    </button>
+                    <button type="button" id="tabBtnSummary" onclick="window.switchView('summary')" class="px-3 py-1.5 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-pdf text-rose-500"></i>
+                        <span>Tổng kết & Xuất PDF</span>
+                    </button>
+                </div>
+
+                <!-- Switch PDF / New Test Button -->
+                <button type="button" id="btnNewInput" onclick="window.switchView('import')" class="hidden text-xs font-semibold px-3 py-2 rounded-2xl theme-soft border hover:opacity-85 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-folder-open text-amber-600"></i>
+                    <span class="hidden sm:inline">Đổi đề khác</span>
+                </button>
+
+                <!-- Global Audio Stop Button -->
+                <button type="button" id="btnGlobalStopSpeech" onclick="window.stopSpeech()" class="hidden text-xs font-bold px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200 transition flex items-center gap-1">
+                    <i class="fa-solid fa-stop"></i>
+                    <span>Dừng loa</span>
+                </button>
+
+                <!-- 4 Aesthetic Themes Switcher -->
+                <div class="flex items-center gap-1 bg-black/5 p-1 rounded-2xl">
+                    <button type="button" onclick="window.setTheme('matcha')" id="themeBtn-matcha" title="Matcha Latte" class="theme-selector px-2 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                        <span class="w-3 h-3 rounded-full bg-[#6B8E63] border border-white"></span>
+                        <span class="hidden xl:inline">Matcha</span>
+                    </button>
+                    <button type="button" onclick="window.setTheme('sakura')" id="themeBtn-sakura" title="Sakura Milk" class="theme-selector px-2 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                        <span class="w-3 h-3 rounded-full bg-[#E88D9D] border border-white"></span>
+                        <span class="hidden xl:inline">Sakura</span>
+                    </button>
+                    <button type="button" onclick="window.setTheme('earlgrey')" id="themeBtn-earlgrey" title="Earl Grey Cream" class="theme-selector px-2 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                        <span class="w-3 h-3 rounded-full bg-[#7A707D] border border-white"></span>
+                        <span class="hidden xl:inline">Earl Grey</span>
+                    </button>
+                    <button type="button" onclick="window.setTheme('blueberry')" id="themeBtn-blueberry" title="Blueberry Yogurt" class="theme-selector px-2 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                        <span class="w-3 h-3 rounded-full bg-[#6C7EE1] border border-white"></span>
+                        <span class="hidden xl:inline">Blueberry</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 theme-card px-5 py-3.5 rounded-2xl shadow-xl border flex items-center gap-3 max-w-md transition-all no-print">
+        <i id="toastIcon" class="fa-solid fa-circle-info text-lg"></i>
+        <span id="toastMessage" class="text-sm font-medium"></span>
+    </div>
+
+    <!-- LOADING MODAL -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-black/45 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+        <div class="theme-card rounded-3xl p-8 max-w-md w-full text-center shadow-2xl space-y-4">
+            <div class="loader-spin rounded-full border-4 border-gray-200 h-14 w-14 mx-auto"></div>
+            <h3 id="loadingTitle" class="font-serif-title font-bold text-lg">Gemini AI đang xử lý đề TOEIC...</h3>
+            <p id="loadingSubtitle" class="text-sm theme-text-muted leading-relaxed">Hệ thống đang phân loại từng câu hỏi Part 5, 6, 7 và tạo giải thích chi tiết bằng tiếng Việt...</p>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: IMPORT PDF / TEXT / INSTANT DEMO                              -->
+    <!-- ===================================================================== -->
+    <main id="view-import" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+        <!-- Hero Banner + Instant Demo Button -->
+        <div class="theme-card rounded-3xl p-6 sm:p-7 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-5">
+            <div class="space-y-1.5 text-center md:text-left">
+                <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full theme-accent-soft border inline-block">
+                    Luyện Đề Thông Minh • Không Rối Mắt
+                </span>
+                <h2 class="font-serif-title font-bold text-2xl sm:text-3xl">Nạp Đề TOEIC Reading Của Bạn</h2>
+                <p class="text-xs sm:text-sm theme-text-muted max-w-xl">
+                    Tải file PDF đề thi hoặc dán văn bản câu hỏi — hệ thống tự động tách từng câu, giải thích chi tiết ngay sau khi chọn và xuất file PDF nộp bài cuối buổi.
+                </p>
+            </div>
+            <button type="button" id="btnStartDemo" onclick="window.startDemo()" class="w-full md:w-auto shrink-0 theme-accent-bg font-bold px-6 py-3.5 rounded-2xl shadow-sm hover:shadow-md transition flex items-center justify-center gap-2 text-sm">
+                <i class="fa-solid fa-bolt"></i>
+                <span>Dùng Đề Mẫu Thử Ngay (0s)</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <!-- Left Column: Direct PDF Reader (6 Cols) -->
+            <div class="md:col-span-6 theme-card rounded-3xl p-6 shadow-2xs space-y-4 flex flex-col justify-between">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-file-pdf text-rose-500 text-lg"></i>
+                            Cách 1: Tải trực tiếp File PDF
+                        </h3>
+                        <span class="text-[11px] theme-text-muted">ETS, Economy, Hacker...</span>
+                    </div>
+
+                    <label for="pdfUploadInput" class="block border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer hover:opacity-90 transition theme-soft" style="border-color: var(--accent-primary)">
+                        <input type="file" id="pdfUploadInput" accept="application/pdf" class="hidden" onchange="window.handlePdfUpload(event)">
+                        <div class="w-12 h-12 rounded-2xl theme-accent-bg flex items-center justify-center mx-auto mb-3 text-xl shadow-xs">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <p id="pdfNameLabel" class="font-bold text-sm">Chạm để chọn File PDF từ máy / tablet</p>
+                        <p id="pdfStatusLabel" class="text-xs theme-text-muted mt-1">Hỗ trợ chọn khoảng trang (VD: trang 1–3) để tránh quá tải</p>
+                    </label>
+
+                    <!-- Page Range Selector -->
+                    <div id="pdfRangeControls" class="hidden rounded-2xl border p-4 space-y-3 bg-white/80" style="border-color: var(--border-color)">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-text)">
+                                <i class="fa-solid fa-book-open mr-1"></i> Chọn khoảng trang rút trích:
+                            </span>
+                            <span id="pdfTotalPagesTag" class="text-xs font-bold px-2.5 py-0.5 rounded-full theme-soft">0 trang</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-xs font-semibold theme-text-muted">Từ trang:</label>
+                                <input type="number" id="inputStartPage" min="1" value="1" spellcheck="false" class="w-16 p-2 rounded-xl border text-sm font-bold text-center outline-none" style="border-color: var(--border-color)">
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-xs font-semibold theme-text-muted">Đến trang:</label>
+                                <input type="number" id="inputEndPage" min="1" value="3" spellcheck="false" class="w-16 p-2 rounded-xl border text-sm font-bold text-center outline-none" style="border-color: var(--border-color)">
+                            </div>
+                            <button type="button" id="btnExtractPdf" onclick="window.extractPdfPages()" class="flex-1 theme-accent-bg text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-2xs transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-file-import"></i>
+                                <span>Lấy chữ từ PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl p-3.5 theme-soft border text-xs theme-text-muted space-y-1">
+                    <div class="font-bold text-slate-700"><i class="fa-solid fa-circle-info mr-1 text-sky-600"></i> Lưu ý nhỏ cho học viên:</div>
+                    <p>Mỗi lần chỉ nên chọn <strong>2 đến 5 trang</strong> (khoảng 10–15 câu) để AI phân tích nhanh nhất và bạn học sâu từng câu mà không bị ngợp.</p>
+                </div>
+            </div>
+
+            <!-- Right Column: Text Preview & Analyze Trigger (6 Cols) -->
+            <div class="md:col-span-6 theme-card rounded-3xl p-6 shadow-2xs flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-align-left" style="color: var(--accent-primary)"></i>
+                            Cách 2: Nội dung đề (Tự điền từ PDF hoặc Dán chữ)
+                        </h3>
+                        <button type="button" onclick="window.clearRawInput()" class="text-xs theme-text-muted hover:text-rose-600 font-medium">
+                            Xóa chữ
+                        </button>
+                    </div>
+
+                    <textarea id="rawInputTextarea" rows="8" spellcheck="false" class="w-full p-3.5 rounded-2xl border bg-white text-xs leading-relaxed outline-none focus:ring-2 transition" style="border-color: var(--border-color)" placeholder="Văn bản rút từ file PDF sẽ tự động hiện tại đây, hoặc bạn có thể copy & dán trực tiếp câu hỏi Part 5, Part 6, Part 7 vào khung này..."></textarea>
+
+                    <!-- Speed Timer Toggle -->
+                    <div class="theme-soft rounded-2xl p-3 border flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-stopwatch text-amber-600"></i> Bấm giờ tốc độ phòng thi TOEIC
+                            </div>
+                            <p class="text-[11px] theme-text-muted">45 giây/câu Part 5 • 75 giây/câu Part 6 & 7</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="chkSpeedTimer" class="sr-only peer">
+                            <div class="w-10 h-5 bg-gray-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="button" id="btnAnalyzeStart" onclick="window.analyzeInput()" class="w-full theme-accent-bg font-bold py-3.5 px-5 rounded-2xl shadow-sm hover:shadow-md transition flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Bắt Đầu Luyện Từng Câu Với AI</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: CARD-BY-CARD PRACTICE WORKSPACE                               -->
+    <!-- ===================================================================== -->
+    <main id="view-practice" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
+        
+        <!-- Progress & Question Number Pills Bar -->
+        <div class="theme-card rounded-2xl px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+                <span id="lblProgressCount" class="text-xs font-bold whitespace-nowrap">Câu 1 / 1</span>
+                <div class="w-full max-w-xs h-2.5 rounded-full theme-soft overflow-hidden">
+                    <div id="barProgressFill" class="h-full theme-accent-bg transition-all duration-300" style="width: 100%"></div>
+                </div>
+                <span id="lblLiveScore" class="text-xs font-bold px-2.5 py-0.5 rounded-full theme-accent-soft border whitespace-nowrap">Đúng: 0</span>
+            </div>
+
+            <!-- Question Countdown Timer -->
+            <div id="boxQuestionTimer" class="hidden text-xs font-mono font-bold px-3 py-1 rounded-xl bg-amber-100 text-amber-900 border border-amber-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-clock"></i>
+                <span id="lblTimerValue">00:45</span>
+            </div>
+
+            <!-- Question Navigation Map -->
+            <div id="questionMapPills" class="flex flex-wrap items-center gap-1.5">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+
+        <!-- Practice Workspace Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start flex-1">
+            
+            <!-- LEFT PANE: READING PASSAGE (Visible for Part 6 & Part 7) -->
+            <section id="passageViewerPane" class="hidden lg:col-span-6 theme-card rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4 lg:sticky lg:top-20 max-h-[82vh] overflow-y-auto">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--border-color)">
+                    <div class="flex items-center gap-2">
+                        <span id="badgePassagePart" class="text-xs font-bold uppercase px-2.5 py-1 rounded-lg theme-accent-bg">PART 7</span>
+                        <h3 id="lblPassageTitle" class="font-serif-title font-bold text-sm sm:text-base">Reading Passage</h3>
+                    </div>
+
+                    <!-- TTS Controls for Passage -->
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.speakCurrentPassage(1.0)" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl theme-soft border hover:opacity-85 transition flex items-center gap-1">
+                            <i class="fa-solid fa-volume-high" style="color: var(--accent-primary)"></i>
+                            <span>Nghe 1.0x</span>
+                        </button>
+                        <button type="button" onclick="window.speakCurrentPassage(0.75)" title="Nghe chậm 0.75x" class="text-xs font-semibold px-2 py-1.5 rounded-xl theme-soft border hover:opacity-85 transition">
+                            0.75x
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Passage Content -->
+                <div id="lblPassageBody" class="text-sm leading-relaxed whitespace-pre-line font-normal space-y-3">
+                    <!-- Passage body text -->
+                </div>
+            </section>
+
+            <!-- RIGHT / CENTER PANE: SINGLE QUESTION CARD + INSTANT EXPLANATION -->
+            <section id="questionViewerPane" class="lg:col-span-8 lg:col-start-3 space-y-5">
+                
+                <!-- Question Card -->
+                <div class="theme-card rounded-3xl p-5 sm:p-7 shadow-2xs space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span id="badgeQuestionPart" class="text-xs font-bold uppercase px-2.5 py-1 rounded-lg theme-accent-bg">PART 5</span>
+                            <span id="lblQuestionNumber" class="font-serif-title font-bold text-base">Câu 101</span>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="window.speakCurrentQuestion(1.0)" class="text-xs font-semibold px-3 py-1.5 rounded-xl theme-soft border hover:opacity-85 transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-volume-high" style="color: var(--accent-primary)"></i>
+                                <span>Nghe câu hỏi (1.0x)</span>
+                            </button>
+                            <button type="button" onclick="window.speakCurrentQuestion(0.75)" title="Nghe chậm 0.75x" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl theme-soft border hover:opacity-85 transition">
+                                0.75x
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Question Stem -->
+                    <p id="lblQuestionStem" class="text-base sm:text-lg font-semibold leading-relaxed">
+                        Question text...
+                    </p>
+
+                    <!-- 4 Choices (A, B, C, D) -->
+                    <div id="optionsListContainer" class="space-y-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Prev / Next Navigation -->
+                    <div class="pt-4 border-t flex items-center justify-between gap-3" style="border-color: var(--border-color)">
+                        <button type="button" id="btnPrevQ" onclick="window.stepQuestion(-1)" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold theme-soft border hover:opacity-85 transition flex items-center gap-1.5 disabled:opacity-40">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>Câu trước</span>
+                        </button>
+
+                        <span class="text-xs theme-text-muted hidden sm:inline">Chọn 1 đáp án để xem giải thích & từ vựng ngay lập tức</span>
+
+                        <button type="button" id="btnNextQ" onclick="window.stepQuestion(1)" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold theme-accent-bg shadow-2xs transition flex items-center gap-1.5">
+                            <span id="lblNextQBtn">Câu tiếp theo</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- INSTANT AI EXPLANATION & VOCABULARY CARD -->
+                <div id="explanationBox" class="hidden theme-card rounded-3xl p-5 sm:p-7 shadow-2xs space-y-5 border-2" style="border-color: var(--accent-primary)">
+                    <!-- Status & Trap Category -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b" style="border-color: var(--border-color)">
+                        <div id="boxAnswerStatus" class="flex items-center gap-2 font-bold text-base">
+                            <!-- Correct / Wrong badge -->
+                        </div>
+                        <span id="badgeTrapType" class="text-xs font-bold px-3 py-1 rounded-full theme-accent-soft border">
+                            Dạng bẫy TOEIC
+                        </span>
+                    </div>
+
+                    <!-- 1. Vietnamese Translation -->
+                    <div class="theme-soft rounded-2xl p-4 border space-y-1.5">
+                        <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-text)">
+                            <i class="fa-solid fa-language mr-1"></i> Dịch nghĩa câu hỏi & 4 phương án:
+                        </div>
+                        <p id="lblExpTranslation" class="text-xs sm:text-sm leading-relaxed whitespace-pre-line"></p>
+                    </div>
+
+                    <!-- 2. Detailed Reasoning -->
+                    <div class="space-y-1.5">
+                        <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-text)">
+                            <i class="fa-solid fa-chalkboard-user mr-1"></i> Giải thích chi tiết từng đáp án:
+                        </div>
+                        <p id="lblExpReasoning" class="text-xs sm:text-sm leading-relaxed whitespace-pre-line"></p>
+                    </div>
+
+                    <!-- 3. Evidence Quote (For Part 6 & Part 7) -->
+                    <div id="boxExpEvidence" class="hidden bg-amber-50/80 border border-amber-200 rounded-2xl p-4 space-y-1">
+                        <div class="text-xs font-bold uppercase tracking-wider text-amber-900">
+                            <i class="fa-solid fa-quote-left mr-1"></i> Dẫn chứng trong bài đọc:
+                        </div>
+                        <p id="lblExpEvidence" class="text-xs sm:text-sm italic text-amber-950 font-medium"></p>
+                    </div>
+
+                    <!-- 4. Core TOEIC Vocabulary + TTS + Save to Flashcards -->
+                    <div class="pt-3 border-t space-y-3" style="border-color: var(--border-color)">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--accent-text)">
+                                <i class="fa-solid fa-spell-check"></i> Từ vựng & Cụm từ TOEIC cốt lõi trong câu này
+                            </span>
+                            <span class="text-[11px] theme-text-muted">Bấm loa để nghe phát âm • Bấm Lưu để ôn Flashcard</span>
+                        </div>
+                        <div id="gridQuestionVocab" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Vocabulary cards -->
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: FLASHCARD VOCABULARY NOTEBOOK                                 -->
+    <!-- ===================================================================== -->
+    <main id="view-notebook" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="font-serif-title font-bold text-2xl">Sổ Tay Từ Vựng & Flashcards</h2>
+                <p class="text-xs sm:text-sm theme-text-muted">Chạm vào thẻ để lật xem nghĩa tiếng Việt, từ đồng nghĩa TOEIC và nghe phát âm</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="btnToggleFlashcardDeck" onclick="window.toggleFlashcardDeck()" class="theme-accent-bg text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xs flex items-center gap-1.5">
+                    <i class="fa-solid fa-clone"></i>
+                    <span>Mở Thẻ Lật Flashcard</span>
+                </button>
+                <button type="button" onclick="window.copyNotebookText()" class="theme-soft border text-xs font-bold px-4 py-2.5 rounded-xl hover:opacity-85 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-copy"></i>
+                    <span>Sao chép từ vựng</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Interactive 3D Flashcard Deck -->
+        <div id="flashcardDeckContainer" class="hidden max-w-lg mx-auto space-y-4 py-3">
+            <div class="perspective-1000 w-full h-64 cursor-pointer" onclick="window.flipFlashcard()">
+                <div id="flashcardCardInner" class="transform-style-3d relative w-full h-full">
+                    <!-- Front -->
+                    <div class="backface-hidden absolute inset-0 theme-card rounded-3xl p-6 shadow-md flex flex-col items-center justify-center text-center border-2" style="border-color: var(--accent-primary)">
+                        <span id="fcPosTag" class="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full theme-accent-soft mb-2">verb</span>
+                        <h3 id="fcWordText" class="font-serif-title font-bold text-3xl mb-1">accommodate</h3>
+                        <p id="fcIpaText" class="text-sm theme-text-muted font-mono mb-4">/əˈkɒm.ə.deɪt/</p>
+                        <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+                            <button type="button" onclick="window.speakCurrentFlashcard(1.0)" class="px-3.5 py-1.5 rounded-xl theme-accent-bg text-xs font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-volume-high"></i> Nghe 1.0x
+                            </button>
+                            <button type="button" onclick="window.speakCurrentFlashcard(0.75)" class="px-3 py-1.5 rounded-xl theme-soft border text-xs font-bold">
+                                0.75x
+                            </button>
+                        </div>
+                        <span class="text-[11px] theme-text-muted mt-5"><i class="fa-solid fa-rotate mr-1"></i>Chạm vào thẻ để lật xem nghĩa</span>
+                    </div>
+
+                    <!-- Back -->
+                    <div class="backface-hidden rotate-y-180 absolute inset-0 theme-soft rounded-3xl p-6 shadow-md flex flex-col items-center justify-center text-center border-2" style="border-color: var(--accent-primary)">
+                        <span class="text-xs font-bold uppercase tracking-wider theme-text-muted mb-1">Nghĩa tiếng Việt & Đồng nghĩa TOEIC</span>
+                        <h4 id="fcMeaningText" class="font-bold text-xl mb-2" style="color: var(--accent-text)">Đáp ứng, cung cấp chỗ ở</h4>
+                        <p id="fcSynonymText" class="text-xs font-semibold bg-white px-3 py-1 rounded-xl border mb-3" style="border-color: var(--border-color)">Đồng nghĩa: house, adapt, meet</p>
+                        <p id="fcExampleText" class="text-xs italic theme-text-muted max-w-md">"The hall can accommodate 500 guests."</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between px-2">
+                <button type="button" onclick="window.stepFlashcard(-1)" class="px-4 py-2 rounded-xl theme-card text-xs font-bold hover:opacity-85">
+                    <i class="fa-solid fa-chevron-left mr-1"></i> Thẻ trước
+                </button>
+                <span id="fcIndexLabel" class="text-xs font-bold theme-text-muted">Thẻ 1 / 1</span>
+                <button type="button" onclick="window.stepFlashcard(1)" class="px-4 py-2 rounded-xl theme-card text-xs font-bold hover:opacity-85">
+                    Thẻ sau <i class="fa-solid fa-chevron-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Grid of Saved Vocabulary -->
+        <div id="notebookCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Rendered dynamically -->
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: SESSION SUMMARY & FULL PDF REPORT EXPORT                      -->
+    <!-- ===================================================================== -->
+    <main id="view-summary" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div class="theme-card rounded-3xl p-6 sm:p-8 shadow-2xs space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b" style="border-color: var(--border-color)">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider theme-text-muted">Tổng Kết Buổi Luyện Đề</span>
+                    <h2 class="font-serif-title font-bold text-2xl mt-1">Báo Cáo Kết Quả & Minh Chứng Nộp Bài</h2>
+                </div>
+                <div class="theme-accent-bg px-6 py-3 rounded-2xl text-center">
+                    <div class="text-[11px] uppercase opacity-90">Tỷ lệ chính xác</div>
+                    <div id="lblSummaryAccuracy" class="text-3xl font-extrabold font-serif-title">0%</div>
+                </div>
+            </div>
+
+            <!-- Breakdown by Part -->
+            <div id="summaryPartStatsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Study Advice -->
+            <div class="theme-soft rounded-2xl p-5 border space-y-1.5">
+                <h3 class="font-bold text-sm flex items-center gap-2" style="color: var(--accent-text)">
+                    <i class="fa-solid fa-bullseye"></i> Nhận xét & Định hướng ôn tập từ AI:
+                </h3>
+                <p id="lblSummaryAdvice" class="text-xs sm:text-sm leading-relaxed"></p>
+            </div>
+
+            <!-- Export Complete PDF Report Box -->
+            <div class="rounded-2xl p-5 sm:p-6 border-2 space-y-4 bg-white" style="border-color: var(--accent-primary)">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-lg">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base">Xuất Toàn Bộ Bài Làm & Giải Thích Thành File PDF</h3>
+                        <p class="text-xs theme-text-muted mt-0.5 leading-relaxed">
+                            Tự động tổng hợp <strong>thông tin học viên, điểm số, toàn bộ câu đúng/sai, lời giải thích chi tiết của Gemini, dẫn chứng và bảng từ vựng</strong> thành 1 bản báo cáo hoàn chỉnh để lưu hoặc gửi nộp giáo viên (không cần chụp ảnh từng câu).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <input type="text" id="inputStudentName" spellcheck="false" placeholder="Nhập Họ và Tên / Lớp (VD: Nguyễn Minh Anh - TOEIC 650)..." class="flex-1 px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium outline-none focus:ring-2" style="border-color: var(--border-color)">
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" onclick="window.exportFullReport('print')" class="flex-1 sm:flex-initial theme-accent-bg px-5 py-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm hover:shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Xuất File PDF Đầy Đủ (Lưu PDF)</span>
+                    </button>
+                    <button type="button" onclick="window.exportFullReport('download')" class="flex-1 sm:flex-initial theme-soft border px-5 py-3 rounded-xl text-xs sm:text-sm font-bold hover:opacity-85 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Tải File Báo Cáo (.html)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-3 pt-2">
+                <button type="button" onclick="window.switchView('notebook')" class="px-5 py-2.5 rounded-xl theme-accent-soft border text-xs font-bold">
+                    <i class="fa-solid fa-bookmark mr-1"></i> Ôn tập Flashcards
+                </button>
+                <button type="button" onclick="window.switchView('practice')" class="px-5 py-2.5 rounded-xl theme-soft border text-xs font-bold">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Quay lại xem từng câu
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PRINTABLE A4 REPORT CONTAINER (SHOWN AUTOMATICALLY DURING PRINT/PDF)  -->
+    <!-- ===================================================================== -->
+    <div id="printableReportArea" class="hidden max-w-4xl mx-auto p-6 bg-white text-slate-900 space-y-6">
+        <!-- Populated right before printing -->
+    </div>
+
+    <script>
+        // =========================================================================
+        // GLOBAL STATE & SAFE INITIALIZATION
+        // =========================================================================
+        const apiKey = ""; // Canvas environment automatically injects key at runtime
+        const GEMINI_MODEL = "gemini-2.5-flash";
+
+        const state = {
+            theme: "matcha",
+            pdfDoc: null,
+            passages: [],
+            questions: [],
+            currentIndex: 0,
+            userAnswers: {}, // { [qIndex]: "A" | "B" | "C" | "D" }
+            savedVocab: [],  // Array of vocab objects
+            flashcardIndex: 0,
+            isFlashcardFlipped: false,
+            timerInterval: null,
+            secondsLeft: 45
+        };
+
+        // Safe PDF.js worker setup inside try...catch
+        try {
+            if (window.pdfjsLib) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            }
+        } catch (e) {
+            console.warn("PDF.js worker initialization warning:", e);
+        }
+
+        // =========================================================================
+        // BUILT-IN INSTANT DEMO DATA (WORKS IN 0 SECONDS WITHOUT NETWORK)
+        // =========================================================================
+        const DEMO_TEST_DATA = {
+            passages: [
+                {
+                    id: "P6_1",
+                    part: "Part 6",
+                    title: "Questions 105–106 refer to the following notice",
+                    content: "TO: All Regional Sales Representatives\nFROM: Operations Management\nDATE: October 14\nSUBJECT: Updated Travel Expense Reimbursement Policy\n\nEffective November 1, all employees submitting requests for travel reimbursement must upload digital copies of their itemized receipts through the internal accounting portal. Please note that credit card statements alone will no longer be accepted as valid proof of purchase. (105) __________, any expense claim exceeding $500 requires prior written approval from a department director before the trip takes place. Submitting complete documentation promptly will ensure that your reimbursement is (106) __________ within five business days."
+                },
+                {
+                    id: "P7_1",
+                    part: "Part 7",
+                    title: "Questions 107–109 refer to the following e-mail",
+                    content: "To: Marcus Vance <mvance@greenleaflogistics.com>\nFrom: Clara Lin <clin@harborprint.co>\nDate: March 22\nSubject: Revised Brochure Printing Schedule\n\nDear Mr. Vance,\n\nThank you for confirming the final layout for Greenleaf Logistics' annual sustainability brochure. Our production team began preparing the printing plates this morning. However, due to an unexpected delay in the delivery of recycled matte paper from our supplier, we will need to push back the completion date by two business days, from Thursday, March 26, to Monday, March 30.\n\nTo compensate for this inconvenience, Harbor Print would like to waive the $150 express courier fee and deliver the 2,000 brochures directly to your main warehouse on Monday morning at no extra charge. Please let me know by 5:00 P.M. today if this revised schedule works for your upcoming trade show.\n\nBest regards,\nClara Lin\nSenior Account Coordinator, Harbor Print"
+                }
+            ],
+            questions: [
+                {
+                    number: 101,
+                    part: "Part 5",
+                    passageId: "",
+                    stem: "Ms. Takahashi was promoted to Senior Marketing Director because she __________ exceeded her quarterly sales targets over the past two years.",
+                    options: {
+                        A: "consistent",
+                        B: "consistency",
+                        C: "consistently",
+                        D: "consist"
+                    },
+                    correctAnswer: "C",
+                    trapCategory: "Từ loại (Word Form • Trạng từ bổ nghĩa động từ)",
+                    translationVi: "Bà Takahashi đã được thăng chức lên Giám đốc Marketing Cấp cao vì bà đã liên tục vượt mục tiêu doanh số hàng quý trong suốt hai năm qua.\n(A) consistent (adj): nhất quán, kiên định\n(B) consistency (n): sự nhất quán\n(C) consistently (adv): một cách liên tục, đều đặn\n(D) consist (v): bao gồm",
+                    detailedReasoningVi: "• Chỗ trống đứng ngay trước động từ thường 'exceeded' (vượt qua), do đó ta cần một trạng từ (Adverb) để bổ nghĩa cho hành động này.\n• Đáp án (C) consistently có đuôi -ly là trạng từ chuẩn xác.\n• Loại (A) vì là tính từ, (B) là danh từ và (D) là động từ nguyên mẫu.",
+                    evidenceQuote: "",
+                    coreVocabulary: [
+                        {
+                            word: "consistently",
+                            pos: "adv",
+                            ipa: "/kənˈsɪs.tənt.li/",
+                            meaningVi: "một cách liên tục, đều đặn, nhất quán",
+                            synonyms: "steadily, regularly, reliably",
+                            example: "Our team has consistently met all project deadlines this year."
+                        },
+                        {
+                            word: "exceed",
+                            pos: "v",
+                            ipa: "/ɪkˈsiːd/",
+                            meaningVi: "vượt quá (mức quy định, mục tiêu)",
+                            synonyms: "surpass, go beyond, outstrip",
+                            example: "Final production costs must not exceed the approved budget."
+                        }
+                    ]
+                },
+                {
+                    number: 102,
+                    part: "Part 5",
+                    passageId: "",
+                    stem: "All visitors must sign in at the main reception desk __________ entering the research laboratory.",
+                    options: {
+                        A: "prior to",
+                        B: "in addition",
+                        C: "even though",
+                        D: "as soon"
+                    },
+                    correctAnswer: "A",
+                    trapCategory: "Giới từ & Liên từ (Prepositions vs. Conjunctions)",
+                    translationVi: "Tất cả khách tham quan phải ký tên tại quầy lễ tân chính trước khi bước vào phòng thí nghiệm nghiên cứu.\n(A) prior to (+ V-ing/N): trước khi\n(B) in addition (+ to): ngoài ra\n(C) even though (+ mệnh đề): mặc dù\n(D) as soon (thiếu 'as'): ngay khi",
+                    detailedReasoningVi: "• Phía sau chỗ trống là cụm danh động từ 'entering the research laboratory' (V-ing), nên cần một giới từ hoặc cụm giới từ hợp nghĩa.\n• (A) 'prior to' là cụm giới từ mang nghĩa 'trước khi' (= before), kết hợp hoàn hảo với V-ing.\n• Loại (B) vì thiếu 'to'; (C) 'even though' phải đi với mệnh đề có chủ ngữ + động từ; (D) thiếu từ 'as' để tạo thành 'as soon as'.",
+                    evidenceQuote: "",
+                    coreVocabulary: [
+                        {
+                            word: "prior to",
+                            pos: "prep",
+                            ipa: "/ˈpraɪ.ər tuː/",
+                            meaningVi: "trước khi (trang trọng hơn 'before')",
+                            synonyms: "before, ahead of, preceding",
+                            example: "Please confirm your flight details prior to departure."
+                        },
+                        {
+                            word: "reception desk",
+                            pos: "n",
+                            ipa: "/rɪˈsep.ʃən desk/",
+                            meaningVi: "quầy lễ tân, bàn tiếp tân",
+                            synonyms: "front desk, welcome counter",
+                            example: "Guests can pick up their visitor badges at the reception desk."
+                        }
+                    ]
+                },
+                {
+                    number: 103,
+                    part: "Part 5",
+                    passageId: "",
+                    stem: "Due to severe winter storms, the airline had to __________ more than forty domestic flights scheduled for Tuesday morning.",
+                    options: {
+                        A: "postpone",
+                        B: "enlarge",
+                        C: "subscribe",
+                        D: "persuade"
+                    },
+                    correctAnswer: "A",
+                    trapCategory: "Từ vựng theo ngữ cảnh (Vocabulary in Context)",
+                    translationVi: "Do bão mùa đông nghiêm trọng, hãng hàng không đã phải hoãn hơn bốn mươi chuyến bay nội địa dự kiến khởi hành vào sáng thứ Ba.\n(A) postpone (v): trì hoãn\n(B) enlarge (v): mở rộng, phóng to\n(C) subscribe (v): đăng ký theo dõi\n(D) persuade (v): thuyết phục",
+                    detailedReasoningVi: "• Dựa vào ngữ cảnh 'Due to severe winter storms' (Do bão tuyết nghiêm trọng), hành động hợp lý đối với các chuyến bay là 'trì hoãn'.\n• Đáp án (A) postpone (= delay, put off) hoàn toàn phù hợp về nghĩa.\n• Các phương án (B), (C), (D) không phù hợp với danh từ 'domestic flights'.",
+                    evidenceQuote: "",
+                    coreVocabulary: [
+                        {
+                            word: "postpone",
+                            pos: "v",
+                            ipa: "/pəʊstˈpəʊn/",
+                            meaningVi: "hoãn lại, dời lại",
+                            synonyms: "delay, defer, reschedule",
+                            example: "The board decided to postpone the annual meeting until next month."
+                        },
+                        {
+                            word: "domestic",
+                            pos: "adj",
+                            ipa: "/dəˈmes.tɪk/",
+                            meaningVi: "nội địa, trong nước",
+                            synonyms: "internal, national, local",
+                            example: "Domestic air travel has increased significantly this summer."
+                        }
+                    ]
+                },
+                {
+                    number: 104,
+                    part: "Part 5",
+                    passageId: "",
+                    stem: "The new inventory software allows warehouse managers to track shipments much more __________ than the previous system did.",
+                    options: {
+                        A: "efficient",
+                        B: "efficiently",
+                        C: "efficiency",
+                        D: "most efficient"
+                    },
+                    correctAnswer: "B",
+                    trapCategory: "So sánh hơn với trạng từ (Comparative Adverbs)",
+                    translationVi: "Phần mềm quản lý kho mới cho phép các quản lý kho theo dõi các lô hàng hiệu quả hơn nhiều so với hệ thống trước đây.\n(A) efficient (adj): hiệu quả\n(B) efficiently (adv): một cách hiệu quả\n(C) efficiency (n): sự hiệu quả\n(D) most efficient (so sánh nhất): hiệu quả nhất",
+                    detailedReasoningVi: "• Câu có cấu trúc so sánh hơn 'much more _____ than' bổ nghĩa cho động từ 'track shipments' (theo dõi các lô hàng).\n• Để bổ nghĩa cho động từ hành động 'track', ta cần trạng từ 'efficiently' tạo thành cụm so sánh hơn 'more efficiently than'.\n• Loại (A) tính từ, (C) danh từ và (D) dạng so sánh nhất.",
+                    evidenceQuote: "",
+                    coreVocabulary: [
+                        {
+                            word: "inventory",
+                            pos: "n",
+                            ipa: "/ˈɪn.vən.tər.i/",
+                            meaningVi: "hàng tồn kho, bảng kiểm kê hàng hóa",
+                            synonyms: "stock, merchandise, supply",
+                            example: "We conduct a complete inventory check at the end of every quarter."
+                        },
+                        {
+                            word: "efficiently",
+                            pos: "adv",
+                            ipa: "/ɪˈfɪʃ.ənt.li/",
+                            meaningVi: "một cách hiệu quả, năng suất",
+                            synonyms: "effectively, productively",
+                            example: "Automated tools help staff process orders more efficiently."
+                        }
+                    ]
+                },
+                {
+                    number: 105,
+                    part: "Part 6",
+                    passageId: "P6_1",
+                    stem: "Select the best word or phrase to fill in blank (105) in the notice.",
+                    options: {
+                        A: "Furthermore",
+                        B: "Otherwise",
+                        C: "Nevertheless",
+                        D: "For instance"
+                    },
+                    correctAnswer: "A",
+                    trapCategory: "Từ nối liên câu (Discourse Markers • Part 6)",
+                    translationVi: "Chọn từ hoặc cụm từ thích hợp nhất điền vào chỗ trống (105) trong thông báo.\n(A) Furthermore: Hơn nữa, thêm vào đó\n(B) Otherwise: Nếu không thì\n(C) Nevertheless: Tuy nhiên\n(D) For instance: Ví dụ như",
+                    detailedReasoningVi: "• Câu trước đưa ra quy định thứ nhất: phải tải hóa đơn chi tiết lên cổng kế toán.\n• Câu chứa chỗ trống (105) bổ sung thêm quy định thứ hai: bất kỳ khoản chi nào vượt quá 500 đô la đều cần có sự phê duyệt trước bằng văn bản.\n• Do đó, trạng từ nối mang nghĩa bổ sung thông tin (A) Furthermore là chính xác nhất.",
+                    evidenceQuote: "Please note that credit card statements alone will no longer be accepted as valid proof of purchase. Furthermore, any expense claim exceeding $500 requires prior written approval...",
+                    coreVocabulary: [
+                        {
+                            word: "reimbursement",
+                            pos: "n",
+                            ipa: "/ˌriː.ɪmˈbɜːs.mənt/",
+                            meaningVi: "sự hoàn trả chi phí (công tác phí)",
+                            synonyms: "refund, compensation, repayment",
+                            example: "Please attach all hotel receipts to your reimbursement form."
+                        },
+                        {
+                            word: "itemized",
+                            pos: "adj",
+                            ipa: "/ˈaɪ.tə.maɪzd/",
+                            meaningVi: "được liệt kê chi tiết từng khoản",
+                            synonyms: "detailed, listed, specified",
+                            example: "The accounting department requires an itemized receipt for meals."
+                        }
+                    ]
+                },
+                {
+                    number: 106,
+                    part: "Part 6",
+                    passageId: "P6_1",
+                    stem: "Select the best word to fill in blank (106) in the notice.",
+                    options: {
+                        A: "processed",
+                        B: "process",
+                        C: "processing",
+                        D: "processor"
+                    },
+                    correctAnswer: "A",
+                    trapCategory: "Thể bị động (Passive Voice • be + V3/ed)",
+                    translationVi: "Chọn từ thích hợp nhất điền vào chỗ trống (106) trong thông báo.\n(A) processed (V-ed/PII): được xử lý\n(B) process (V nguyên mẫu): xử lý\n(C) processing (V-ing): đang xử lý\n(D) processor (N): bộ xử lý",
+                    detailedReasoningVi: "• Chủ ngữ của mệnh đề là 'your reimbursement' (khoản hoàn tiền của bạn) là danh từ chỉ vật, không thể tự thực hiện hành động mà phải 'được xử lý' (is processed).\n• Cấu trúc bị động thì hiện tại đơn: 'is + V3/ed' => chọn (A) processed.",
+                    evidenceQuote: "Submitting complete documentation promptly will ensure that your reimbursement is processed within five business days.",
+                    coreVocabulary: [
+                        {
+                            word: "promptly",
+                            pos: "adv",
+                            ipa: "/ˈprɒmpt.li/",
+                            meaningVi: "nhanh chóng, kịp thời, đúng giờ",
+                            synonyms: "immediately, swiftly, without delay",
+                            example: "All customer inquiries will be answered promptly."
+                        },
+                        {
+                            word: "documentation",
+                            pos: "n",
+                            ipa: "/ˌdɒk.jə.menˈteɪ.ʃən/",
+                            meaningVi: "tài liệu, giấy tờ chứng từ",
+                            synonyms: "paperwork, records, files",
+                            example: "Make sure you bring all necessary documentation to the interview."
+                        }
+                    ]
+                },
+                {
+                    number: 107,
+                    part: "Part 7",
+                    passageId: "P7_1",
+                    stem: "Why did Ms. Lin send the e-mail to Mr. Vance?",
+                    options: {
+                        A: "To request approval for a new brochure design",
+                        B: "To inform him of a change in the delivery date",
+                        C: "To confirm the location of an upcoming trade show",
+                        D: "To ask for an additional $150 printing fee"
+                    },
+                    correctAnswer: "B",
+                    trapCategory: "Câu hỏi mục đích chính (Main Purpose • Paraphrase)",
+                    translationVi: "Tại sao bà Lin gửi email cho ông Vance?\n(A) Để yêu cầu phê duyệt thiết kế tờ rơi mới\n(B) Để thông báo cho ông ấy về sự thay đổi ngày giao hàng\n(C) Để xác nhận địa điểm của hội chợ thương mại sắp tới\n(D) Để yêu cầu thêm phí in ấn 150 đô la",
+                    detailedReasoningVi: "• Trong đoạn đầu tiên, bà Lin nêu rõ: do nhà cung cấp giao giấy chậm nên công ty cần lùi ngày hoàn thành thêm 2 ngày làm việc (từ thứ Năm 26/3 sang thứ Hai 30/3).\n• Cụm 'push back the completion date' được paraphrase thành 'a change in the delivery date' ở đáp án (B).\n• Loại (A) vì thiết kế đã được chốt ('confirming the final layout'); loại (D) vì phí 150 đô la được miễn ('waive'), không phải thu thêm.",
+                    evidenceQuote: "However, due to an unexpected delay in the delivery of recycled matte paper from our supplier, we will need to push back the completion date by two business days...",
+                    coreVocabulary: [
+                        {
+                            word: "push back",
+                            pos: "phr.v",
+                            ipa: "/pʊʃ bæk/",
+                            meaningVi: "lùi lại, dời lịch về sau",
+                            synonyms: "delay, postpone, defer",
+                            example: "We had to push back the product launch by one week."
+                        },
+                        {
+                            word: "supplier",
+                            pos: "n",
+                            ipa: "/səˈplaɪ.ər/",
+                            meaningVi: "nhà cung cấp",
+                            synonyms: "vendor, provider, distributor",
+                            example: "We are negotiating a lower rate with our main paper supplier."
+                        }
+                    ]
+                },
+                {
+                    number: 108,
+                    part: "Part 7",
+                    passageId: "P7_1",
+                    stem: "What does Harbor Print offer to do for Greenleaf Logistics?",
+                    options: {
+                        A: "Print 2,000 extra brochures for free",
+                        B: "Provide a discount on recycled paper",
+                        C: "Deliver the order without charging a shipping fee",
+                        D: "Send the brochures directly to the trade show venue"
+                    },
+                    correctAnswer: "C",
+                    trapCategory: "Câu hỏi chi tiết cụ thể (Specific Detail • Paraphrase)",
+                    translationVi: "Công ty Harbor Print đề nghị làm gì cho Greenleaf Logistics?\n(A) In miễn phí thêm 2.000 tờ rơi\n(B) Giảm giá giấy tái chế\n(C) Giao đơn hàng mà không tính phí vận chuyển\n(D) Gửi tờ rơi thẳng đến địa điểm hội chợ thương mại",
+                    detailedReasoningVi: "• Đoạn 2 viết: 'Harbor Print would like to waive the $150 express courier fee and deliver the 2,000 brochures directly to your main warehouse on Monday morning at no extra charge.' (miễn phí chuyển phát nhanh 150 đô và giao hàng miễn phí).\n• Cụm 'waive the $150 express courier fee ... at no extra charge' tương đương với (C) 'without charging a shipping fee'.\n• Loại (D) vì họ giao đến 'main warehouse' (kho chính), không phải địa điểm hội chợ.",
+                    evidenceQuote: "Harbor Print would like to waive the $150 express courier fee and deliver the 2,000 brochures directly to your main warehouse on Monday morning at no extra charge.",
+                    coreVocabulary: [
+                        {
+                            word: "waive",
+                            pos: "v",
+                            ipa: "/weɪv/",
+                            meaningVi: "miễn trừ (phí, quy định)",
+                            synonyms: "forgo, drop, cancel a fee",
+                            example: "The bank agreed to waive the annual maintenance fee for new clients."
+                        },
+                        {
+                            word: "compensate",
+                            pos: "v",
+                            ipa: "/ˈkɒm.pən.seɪt/",
+                            meaningVi: "bù đắp, đền bù",
+                            synonyms: "make up for, reimburse, offset",
+                            example: "We offered a 10% voucher to compensate for the shipping delay."
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // =========================================================================
+        // UI HELPER FUNCTIONS (THEME, VIEWS, TOAST, LOADING)
+        // =========================================================================
+        window.setTheme = function(themeName) {
+            try {
+                state.theme = themeName;
+                document.documentElement.setAttribute("data-theme", themeName);
+                try {
+                    localStorage.setItem("toeic_studio_theme", themeName);
+                } catch (e) {}
+
+                document.querySelectorAll(".theme-selector").forEach(btn => {
+                    btn.classList.remove("bg-white", "shadow-2xs", "ring-1", "ring-black/10");
+                    btn.classList.add("opacity-75");
+                });
+                const activeBtn = document.getElementById("themeBtn-" + themeName);
+                if (activeBtn) {
+                    activeBtn.classList.add("bg-white", "shadow-2xs", "ring-1", "ring-black/10");
+                    activeBtn.classList.remove("opacity-75");
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.showToast = function(msg, type = "info") {
+            const banner = document.getElementById("toastBanner");
+            const icon = document.getElementById("toastIcon");
+            const text = document.getElementById("toastMessage");
+            if (!banner || !text) return;
+
+            text.textContent = msg;
+            if (type === "error") {
+                icon.className = "fa-solid fa-circle-exclamation text-rose-500 text-lg";
+            } else if (type === "success") {
+                icon.className = "fa-solid fa-circle-check text-emerald-600 text-lg";
+            } else {
+                icon.className = "fa-solid fa-circle-info text-lg";
+                icon.style.color = "var(--accent-primary)";
+            }
+
+            banner.classList.remove("hidden");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                banner.classList.add("hidden");
+            }, 4200);
+        };
+
+        window.setLoading = function(show, title = "", subtitle = "") {
+            const overlay = document.getElementById("loadingOverlay");
+            if (!overlay) return;
+            if (show) {
+                document.getElementById("loadingTitle").textContent = title;
+                document.getElementById("loadingSubtitle").textContent = subtitle;
+                overlay.classList.remove("hidden");
+            } else {
+                overlay.classList.add("hidden");
+            }
+        };
+
+        window.switchView = function(viewName) {
+            window.stopSpeech();
+            clearInterval(state.timerInterval);
+
+            const views = ["import", "practice", "notebook", "summary"];
+            views.forEach(v => {
+                const el = document.getElementById("view-" + v);
+                if (el) {
+                    if (v === viewName) el.classList.remove("hidden");
+                    else el.classList.add("hidden");
+                }
+            });
+
+            // Highlight active tab
+            const tabMap = {
+                practice: "tabBtnPractice",
+                notebook: "tabBtnNotebook",
+                summary: "tabBtnSummary"
+            };
+            Object.entries(tabMap).forEach(([key, btnId]) => {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                if (key === viewName) {
+                    btn.classList.add("bg-white", "shadow-2xs");
+                    btn.classList.remove("opacity-75");
+                } else {
+                    btn.classList.remove("bg-white", "shadow-2xs");
+                    btn.classList.add("opacity-75");
+                }
+            });
+
+            if (viewName === "practice") {
+                window.renderCurrentQuestion();
+            } else if (viewName === "notebook") {
+                window.renderNotebookView();
+            } else if (viewName === "summary") {
+                window.renderSummaryView();
+            }
+        };
+
+        window.clearRawInput = function() {
+            const ta = document.getElementById("rawInputTextarea");
+            if (ta) ta.value = "";
+        };
+
+        // =========================================================================
+        // SAFE TEXT-TO-SPEECH (COMPATIBLE WITH TABLET / IPAD / ANDROID / DESKTOP)
+        // =========================================================================
+        window.speakTextSafe = function(text, rate = 1.0) {
+            try {
+                if (!text || !String(text).trim()) return;
+                if (!("speechSynthesis" in window)) {
+                    window.showToast("Thiết bị này chưa bật trình đọc âm thanh hệ thống.", "info");
+                    return;
+                }
+
+                window.speechSynthesis.cancel();
+                const cleanText = String(text).replace(/[*_#`]/g, "").trim();
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = "en-US";
+                utterance.rate = rate;
+
+                // Try selecting an English voice if available, but NEVER fail if empty
+                try {
+                    const voices = window.speechSynthesis.getVoices() || [];
+                    const enVoice = voices.find(v => v.lang && (v.lang.includes("en-US") || v.lang.includes("en-GB")))
+                        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
+                    if (enVoice) {
+                        utterance.voice = enVoice;
+                        utterance.lang = enVoice.lang;
+                    }
+                } catch (voiceErr) {}
+
+                const stopBtn = document.getElementById("btnGlobalStopSpeech");
+                utterance.onstart = () => {
+                    if (stopBtn) stopBtn.classList.remove("hidden");
+                };
+                utterance.onend = () => {
+                    if (stopBtn) stopBtn.classList.add("hidden");
+                };
+                utterance.onerror = () => {
+                    if (stopBtn) stopBtn.classList.add("hidden");
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } catch (err) {
+                console.warn("TTS playback warning:", err);
+            }
+        };
+
+        window.stopSpeech = function() {
+            try {
+                if ("speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (e) {}
+            const stopBtn = document.getElementById("btnGlobalStopSpeech");
+            if (stopBtn) stopBtn.classList.add("hidden");
+        };
+
+        window.speakCurrentPassage = function(rate = 1.0) {
+            const q = state.questions[state.currentIndex];
+            if (!q || !q.passageId) return;
+            const passage = state.passages.find(p => p.id === q.passageId);
+            if (passage && passage.content) {
+                window.speakTextSafe(passage.content, rate);
+            }
+        };
+
+        window.speakCurrentQuestion = function(rate = 1.0) {
+            const q = state.questions[state.currentIndex];
+            if (!q) return;
+            const fullSpeech = `${q.stem}. A: ${q.options.A}. B: ${q.options.B}. C: ${q.options.C}. D: ${q.options.D}.`;
+            window.speakTextSafe(fullSpeech, rate);
+        };
+
+        // =========================================================================
+        // PDF.JS DIRECT FILE EXTRACTION (WITH FRIENDLY VIETNAMESE ERROR HANDLING)
+        // =========================================================================
+        window.handlePdfUpload = async function(event) {
+            try {
+                const file = event?.target?.files?.[0];
+                if (!file) return;
+
+                if (!window.pdfjsLib) {
+                    window.showToast("Trình đọc PDF đang tải từ mạng, bạn hãy dán chữ trực tiếp hoặc thử lại sau vài giây nhé!", "error");
+                    return;
+                }
+
+                document.getElementById("pdfNameLabel").textContent = file.name;
+                document.getElementById("pdfStatusLabel").textContent = "Đang đọc thông tin số trang của file PDF...";
+
+                const arrayBuffer = await file.arrayBuffer();
+                const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
+                const pdf = await loadingTask.promise;
+
+                state.pdfDoc = pdf;
+                const totalPages = pdf.numPages;
+
+                document.getElementById("pdfRangeControls").classList.remove("hidden");
+                document.getElementById("pdfTotalPagesTag").textContent = `Tổng: ${totalPages} trang`;
+                document.getElementById("inputStartPage").max = totalPages;
+                document.getElementById("inputEndPage").max = totalPages;
+                document.getElementById("inputStartPage").value = 1;
+                document.getElementById("inputEndPage").value = Math.min(3, totalPages);
+                document.getElementById("pdfStatusLabel").textContent = `Đã sẵn sàng (${totalPages} trang). Chọn khoảng trang và bấm 'Lấy chữ từ PDF'.`;
+
+                window.showToast(`Đã tải file "${file.name}" (${totalPages} trang)!`, "success");
+            } catch (err) {
+                console.error("PDF load error:", err);
+                document.getElementById("pdfStatusLabel").textContent = "Không đọc được file PDF này (có thể file bị khóa mật khẩu hoặc lỗi).";
+                window.showToast("Không thể mở file PDF này. Bạn hãy thử file khác hoặc copy chữ dán vào khung bên phải nhé!", "error");
+            }
+        };
+
+        window.extractPdfPages = async function() {
+            try {
+                if (!state.pdfDoc) {
+                    window.showToast("Bạn hãy chọn file PDF trước khi rút trích chữ nhé!", "error");
+                    return;
+                }
+
+                const totalPages = state.pdfDoc.numPages;
+                let startPage = parseInt(document.getElementById("inputStartPage").value, 10) || 1;
+                let endPage = parseInt(document.getElementById("inputEndPage").value, 10) || startPage;
+
+                if (startPage < 1) startPage = 1;
+                if (endPage > totalPages) endPage = totalPages;
+                if (endPage < startPage) endPage = startPage;
+
+                if (endPage - startPage > 8) {
+                    window.showToast("Mỗi lần chỉ nên rút trích tối đa 8 trang để AI phân tích chính xác nhất!", "info");
+                    endPage = startPage + 7;
+                    document.getElementById("inputEndPage").value = endPage;
+                }
+
+                window.setLoading(
+                    true,
+                    `Đang rút trích chữ từ trang ${startPage} đến trang ${endPage}...`,
+                    "Hệ thống đang đọc nội dung văn bản trong file PDF của bạn..."
+                );
+
+                let extractedText = "";
+                for (let pageNum = startPage; pageNum <= endPage; pageNum++) {
+                    const page = await state.pdfDoc.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    const pageStrings = textContent.items.map(item => item.str);
+                    extractedText += `\n--- TRANG ${pageNum} ---\n` + pageStrings.join(" ") + "\n";
+                }
+
+                window.setLoading(false);
+
+                const cleaned = extractedText.replace(/\s{2,}/g, " ").trim();
+                if (cleaned.length < 40) {
+                    window.showToast("File PDF này có vẻ là dạng ảnh scan (không có lớp chữ chọn được). Bạn hãy dùng file PDF gốc có chữ hoặc dán văn bản nhé!", "error");
+                    return;
+                }
+
+                document.getElementById("rawInputTextarea").value = extractedText.trim();
+                window.showToast(`Đã rút trích xong trang ${startPage}–${endPage}! Bấm 'Bắt Đầu Luyện Từng Câu Với AI' để học ngay.`, "success");
+            } catch (err) {
+                window.setLoading(false);
+                console.error("Extract PDF error:", err);
+                window.showToast("Có lỗi khi đọc chữ từ file PDF. Bạn thử chọn ít trang hơn nhé!", "error");
+            }
+        };
+
+        // =========================================================================
+        // INSTANT DEMO LOADER (0-SECOND START)
+        // =========================================================================
+        window.startDemo = function() {
+            try {
+                state.passages = JSON.parse(JSON.stringify(DEMO_TEST_DATA.passages));
+                state.questions = JSON.parse(JSON.stringify(DEMO_TEST_DATA.questions));
+                state.currentIndex = 0;
+                state.userAnswers = {};
+
+                document.getElementById("workspaceNavTabs").classList.remove("hidden");
+                document.getElementById("btnNewInput").classList.remove("hidden");
+
+                window.switchView("practice");
+                window.showToast("Đã nạp xong bộ đề mẫu TOEIC (Part 5, 6, 7)! Chúc bạn luyện tập thật tốt.", "success");
+            } catch (err) {
+                console.error("Start demo error:", err);
+                window.showToast("Có lỗi khi mở đề mẫu. Vui lòng tải lại trang!", "error");
+            }
+        };
+
+        // =========================================================================
+        // GEMINI API PARSER & EXPLANATION GENERATOR
+        // =========================================================================
+        async function callGeminiWithRetry(payload, retries = 3) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+            let delay = 1000;
+
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errBody = await response.text();
+                        throw new Error(`HTTP ${response.status}: ${errBody}`);
+                    }
+
+                    const data = await response.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Phản hồi rỗng từ Gemini API");
+                    return text;
+                } catch (err) {
+                    if (attempt === retries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        window.analyzeInput = async function() {
+            try {
+                const rawText = document.getElementById("rawInputTextarea")?.value?.trim() || "";
+                if (rawText.length < 25) {
+                    window.showToast("Bạn hãy chọn file PDF lấy chữ hoặc dán nội dung câu hỏi TOEIC vào khung trước nhé!", "error");
+                    return;
+                }
+
+                window.setLoading(
+                    true,
+                    "Gemini AI đang phân tích đề TOEIC Reading...",
+                    "Đang nhận diện Part 5, Part 6, Part 7, giải chi tiết từng đáp án và trích xuất từ vựng công sở..."
+                );
+
+                const systemInstruction = `You are an expert TOEIC Reading Tutor for Vietnamese learners.
+Analyze the provided raw TOEIC Reading test text (which may contain Part 5 incomplete sentences, Part 6 text completion, and/or Part 7 reading comprehension passages).
+
+STRICT OUTPUT RULES:
+1. Extract all reading passages (for Part 6 and Part 7) into the "passages" array with unique IDs like "P6_1", "P7_1". For Part 5 standalone questions, leave "passages" empty or link questions to passageId: "".
+2. Extract EVERY multiple-choice question into the "questions" array in sequential order:
+   - "number": integer question number (e.g., 101, 102...).
+   - "part": "Part 5", "Part 6", or "Part 7".
+   - "passageId": matching passage ID for Part 6/7, or "" for Part 5.
+   - "stem": the question sentence or prompt.
+   - "options": object with keys "A", "B", "C", "D".
+   - "correctAnswer": "A", "B", "C", or "D".
+   - "trapCategory": Vietnamese label of the TOEIC grammar/reading trap (e.g., "Từ loại (Word Form)", "Thì động từ (Verb Tense)", "Từ vựng ngữ cảnh", "Từ nối Part 6", "Câu hỏi chi tiết Paraphrase").
+   - "translationVi": Full natural Vietnamese translation of the question and all 4 options (A), (B), (C), (D).
+   - "detailedReasoningVi": Clear, thorough Vietnamese explanation explaining WHY the correct answer is right AND why the other 3 options are wrong.
+   - "evidenceQuote": For Part 6 & Part 7, quote the exact sentence from the passage proving the answer; for Part 5, return "".
+   - "coreVocabulary": Extract 2 to 3 essential TOEIC business words/phrases from this question/passage with "word", "pos" (n/v/adj/adv/prep), "ipa", "meaningVi", "synonyms", and "example".`;
+
+                const responseSchema = {
+                    type: "OBJECT",
+                    properties: {
+                        passages: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    id: { type: "STRING" },
+                                    part: { type: "STRING" },
+                                    title: { type: "STRING" },
+                                    content: { type: "STRING" }
+                                },
+                                required: ["id", "part", "title", "content"]
+                            }
+                        },
+                        questions: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    number: { type: "INTEGER" },
+                                    part: { type: "STRING" },
+                                    passageId: { type: "STRING" },
+                                    stem: { type: "STRING" },
+                                    options: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            A: { type: "STRING" },
+                                            B: { type: "STRING" },
+                                            C: { type: "STRING" },
+                                            D: { type: "STRING" }
+                                        },
+                                        required: ["A", "B", "C", "D"]
+                                    },
+                                    correctAnswer: { type: "STRING", enum: ["A", "B", "C", "D"] },
+                                    trapCategory: { type: "STRING" },
+                                    translationVi: { type: "STRING" },
+                                    detailedReasoningVi: { type: "STRING" },
+                                    evidenceQuote: { type: "STRING" },
+                                    coreVocabulary: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                word: { type: "STRING" },
+                                                pos: { type: "STRING" },
+                                                ipa: { type: "STRING" },
+                                                meaningVi: { type: "STRING" },
+                                                synonyms: { type: "STRING" },
+                                                example: { type: "STRING" }
+                                            },
+                                            required: ["word", "pos", "ipa", "meaningVi", "synonyms", "example"]
+                                        }
+                                    }
+                                },
+                                required: [
+                                    "number", "part", "passageId", "stem", "options",
+                                    "correctAnswer", "trapCategory", "translationVi",
+                                    "detailedReasoningVi", "evidenceQuote", "coreVocabulary"
+                                ]
+                            }
+                        }
+                    },
+                    required: ["passages", "questions"]
+                };
+
+                const payload = {
+                    contents: [{ parts: [{ text: `Parse and explain this TOEIC Reading material:\n\n${rawText}` }] }],
+                    systemInstruction: { parts: [{ text: systemInstruction }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: responseSchema
+                    }
+                };
+
+                const jsonResponse = await callGeminiWithRetry(payload);
+                const parsed = JSON.parse(jsonResponse);
+
+                if (!parsed.questions || parsed.questions.length === 0) {
+                    throw new Error("Không tìm thấy câu hỏi trắc nghiệm hợp lệ trong văn bản.");
+                }
+
+                state.passages = parsed.passages || [];
+                state.questions = parsed.questions;
+                state.currentIndex = 0;
+                state.userAnswers = {};
+
+                document.getElementById("workspaceNavTabs").classList.remove("hidden");
+                document.getElementById("btnNewInput").classList.remove("hidden");
+
+                window.switchView("practice");
+                window.showToast(`Đã phân tích thành công ${state.questions.length} câu hỏi TOEIC!`, "success");
+            } catch (err) {
+                console.error("Analyze error:", err);
+                window.showToast("Không thể phân tích nội dung này. Bạn kiểm tra lại đoạn văn bản hoặc bấm 'Dùng Đề Mẫu Thử Ngay' để test nhé!", "error");
+            } finally {
+                window.setLoading(false);
+            }
+        };
+
+        // =========================================================================
+        // CARD-BY-CARD PRACTICE ENGINE & INSTANT EXPLANATION
+        // =========================================================================
+        window.renderCurrentQuestion = function() {
+            const total = state.questions.length;
+            if (total === 0) return;
+
+            const idx = state.currentIndex;
+            const q = state.questions[idx];
+            const userSelected = state.userAnswers[idx];
+
+            // 1. Progress & Live Score
+            let correctCount = 0;
+            state.questions.forEach((item, i) => {
+                if (state.userAnswers[i] === item.correctAnswer) correctCount++;
+            });
+
+            document.getElementById("lblProgressCount").textContent = `Câu ${idx + 1} / ${total}`;
+            document.getElementById("barProgressFill").style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+            document.getElementById("lblLiveScore").textContent = `Đúng: ${correctCount}/${total}`;
+
+            // 2. Question Number Map Pills (Gray = unanswered, Green = correct, Red = wrong)
+            const mapContainer = document.getElementById("questionMapPills");
+            mapContainer.innerHTML = "";
+            state.questions.forEach((item, i) => {
+                const pill = document.createElement("button");
+                pill.type = "button";
+                const ans = state.userAnswers[i];
+                const isCurrent = i === idx;
+
+                let colorClass = "theme-soft text-slate-600";
+                if (ans) {
+                    colorClass = ans === item.correctAnswer
+                        ? "bg-emerald-500 text-white border-emerald-600"
+                        : "bg-rose-500 text-white border-rose-600";
+                }
+
+                pill.className = `w-7 h-7 rounded-lg text-xs font-bold border transition flex items-center justify-center ${colorClass} ${
+                    isCurrent ? "ring-2 ring-offset-1 ring-slate-800 scale-105" : "opacity-90 hover:opacity-100"
+                }`;
+                pill.textContent = item.number || (i + 1);
+                pill.onclick = () => {
+                    state.currentIndex = i;
+                    window.renderCurrentQuestion();
+                };
+                mapContainer.appendChild(pill);
+            });
+
+            // 3. Layout Switch: Single Center Card (Part 5) vs Split Screen (Part 6 & 7)
+            const passagePane = document.getElementById("passageViewerPane");
+            const questionPane = document.getElementById("questionViewerPane");
+            const linkedPassage = q.passageId ? state.passages.find(p => p.id === q.passageId) : null;
+
+            if (linkedPassage) {
+                passagePane.classList.remove("hidden");
+                questionPane.className = "lg:col-span-6 space-y-5";
+                document.getElementById("badgePassagePart").textContent = linkedPassage.part || q.part;
+                document.getElementById("lblPassageTitle").textContent = linkedPassage.title || "Reading Passage";
+                document.getElementById("lblPassageBody").textContent = linkedPassage.content || "";
+            } else {
+                passagePane.classList.add("hidden");
+                questionPane.className = "lg:col-span-8 lg:col-start-3 space-y-5";
+            }
+
+            // 4. Populate Question Card
+            document.getElementById("badgeQuestionPart").textContent = q.part;
+            document.getElementById("lblQuestionNumber").textContent = `Câu ${q.number || (idx + 1)}`;
+            document.getElementById("lblQuestionStem").textContent = q.stem;
+
+            // 5. Render 4 Option Buttons (A, B, C, D)
+            const optionsContainer = document.getElementById("optionsListContainer");
+            optionsContainer.innerHTML = "";
+
+            ["A", "B", "C", "D"].forEach(letter => {
+                const optText = q.options[letter] || "";
+                const btn = document.createElement("button");
+                btn.type = "button";
+
+                let btnStyle = "theme-card hover:opacity-95";
+                let badgeStyle = "theme-soft text-slate-700";
+                let rightIcon = "";
+
+                if (userSelected) {
+                    if (letter === q.correctAnswer) {
+                        btnStyle = "bg-emerald-50 border-2 border-emerald-500 text-emerald-950 shadow-2xs";
+                        badgeStyle = "bg-emerald-600 text-white";
+                        rightIcon = `<i class="fa-solid fa-circle-check text-emerald-600 text-lg ml-auto"></i>`;
+                    } else if (letter === userSelected) {
+                        btnStyle = "bg-rose-50 border-2 border-rose-500 text-rose-950";
+                        badgeStyle = "bg-rose-600 text-white";
+                        rightIcon = `<i class="fa-solid fa-circle-xmark text-rose-600 text-lg ml-auto"></i>`;
+                    } else {
+                        btnStyle = "theme-card opacity-65";
+                    }
+                }
+
+                btn.className = `w-full text-left p-3.5 sm:p-4 rounded-2xl flex items-center gap-3.5 transition ${btnStyle}`;
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 ${badgeStyle}">
+                        ${letter}
+                    </span>
+                    <span class="text-sm sm:text-base font-medium leading-snug">${escapeHtml(optText)}</span>
+                    ${rightIcon}
+                `;
+                btn.onclick = () => window.selectOption(letter);
+                optionsContainer.appendChild(btn);
+            });
+
+            // 6. Prev / Next Button States
+            document.getElementById("btnPrevQ").disabled = idx === 0;
+            const nextLabel = document.getElementById("lblNextQBtn");
+            if (idx === total - 1) {
+                nextLabel.textContent = "Xem Tổng Kết & Xuất PDF";
+            } else {
+                nextLabel.textContent = "Câu tiếp theo";
+            }
+
+            // 7. Timer Management
+            window.setupQuestionTimer(q, Boolean(userSelected));
+
+            // 8. Show/Hide Instant Explanation Box
+            const expBox = document.getElementById("explanationBox");
+            if (userSelected) {
+                expBox.classList.remove("hidden");
+                window.renderExplanationDetails(q, userSelected);
+            } else {
+                expBox.classList.add("hidden");
+            }
+        };
+
+        window.selectOption = function(letter) {
+            const idx = state.currentIndex;
+            state.userAnswers[idx] = letter;
+            clearInterval(state.timerInterval);
+            window.renderCurrentQuestion();
+        };
+
+        window.stepQuestion = function(delta) {
+            window.stopSpeech();
+            const nextIdx = state.currentIndex + delta;
+            if (nextIdx < 0) return;
+            if (nextIdx >= state.questions.length) {
+                window.switchView("summary");
+                return;
+            }
+            state.currentIndex = nextIdx;
+            window.renderCurrentQuestion();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        window.setupQuestionTimer = function(q, isAlreadyAnswered) {
+            clearInterval(state.timerInterval);
+            const timerBox = document.getElementById("boxQuestionTimer");
+            const isTimerEnabled = document.getElementById("chkSpeedTimer")?.checked;
+
+            if (!isTimerEnabled || isAlreadyAnswered) {
+                timerBox.classList.add("hidden");
+                return;
+            }
+
+            timerBox.classList.remove("hidden");
+            state.secondsLeft = q.part === "Part 5" ? 45 : 75;
+
+            const updateDisplay = () => {
+                const m = String(Math.floor(state.secondsLeft / 60)).padStart(2, "0");
+                const s = String(state.secondsLeft % 60).padStart(2, "0");
+                document.getElementById("lblTimerValue").textContent = `${m}:${s}`;
+            };
+            updateDisplay();
+
+            state.timerInterval = setInterval(() => {
+                state.secondsLeft--;
+                if (state.secondsLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    document.getElementById("lblTimerValue").textContent = "00:00";
+                    window.showToast("Hết thời gian tiêu chuẩn cho câu này! Bạn hãy chốt đáp án nhé.", "info");
+                } else {
+                    updateDisplay();
+                }
+            }, 1000);
+        };
+
+        window.renderExplanationDetails = function(q, userSelected) {
+            const isCorrect = userSelected === q.correctAnswer;
+            const statusBanner = document.getElementById("boxAnswerStatus");
+
+            if (isCorrect) {
+                statusBanner.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-xl"></i><span class="text-emerald-700">Chính xác! Đáp án đúng là (${q.correctAnswer})</span>`;
+            } else {
+                statusBanner.innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-600 text-xl"></i><span class="text-rose-700">Chưa đúng (Bạn chọn ${userSelected} • Đáp án đúng là ${q.correctAnswer})</span>`;
+            }
+
+            document.getElementById("badgeTrapType").textContent = `Dạng bẫy: ${q.trapCategory}`;
+            document.getElementById("lblExpTranslation").textContent = q.translationVi;
+            document.getElementById("lblExpReasoning").textContent = q.detailedReasoningVi;
+
+            const evidenceBox = document.getElementById("boxExpEvidence");
+            if (q.evidenceQuote && q.evidenceQuote.trim() !== "") {
+                evidenceBox.classList.remove("hidden");
+                document.getElementById("lblExpEvidence").textContent = `"${q.evidenceQuote}"`;
+            } else {
+                evidenceBox.classList.add("hidden");
+            }
+
+            // Render Vocabulary Cards with Audio (1.0x & 0.75x) + Save to Flashcards
+            const vocabGrid = document.getElementById("gridQuestionVocab");
+            vocabGrid.innerHTML = "";
+
+            (q.coreVocabulary || []).forEach(v => {
+                const isSaved = state.savedVocab.some(item => item.word.toLowerCase() === v.word.toLowerCase());
+                const card = document.createElement("div");
+                card.className = "theme-soft rounded-2xl p-4 border space-y-2 flex flex-col justify-between";
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="font-bold text-sm" style="color: var(--accent-text)">${escapeHtml(v.word)}</span>
+                                <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border ml-1" style="border-color: var(--border-color)">${escapeHtml(v.pos)}</span>
+                                <div class="text-xs font-mono theme-text-muted mt-0.5">${escapeHtml(v.ipa)}</div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="window.speakTextSafe('${escapeJs(v.word)}', 1.0)" title="Nghe phát âm 1.0x" class="w-7 h-7 rounded-lg bg-white border flex items-center justify-center hover:opacity-80 transition" style="border-color: var(--border-color)">
+                                    <i class="fa-solid fa-volume-high text-xs" style="color: var(--accent-primary)"></i>
+                                </button>
+                                <button type="button" onclick="window.speakTextSafe('${escapeJs(v.word)}', 0.72)" title="Nghe chậm 0.75x" class="px-1.5 h-7 rounded-lg bg-white border text-[10px] font-bold hover:opacity-80 transition" style="border-color: var(--border-color)">
+                                    0.75x
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-xs font-bold text-slate-800">${escapeHtml(v.meaningVi)}</div>
+                        ${v.synonyms ? `<div class="text-[11px] theme-text-muted"><strong>Đồng nghĩa TOEIC:</strong> ${escapeHtml(v.synonyms)}</div>` : ""}
+                        <div class="text-[11px] italic theme-text-muted">"${escapeHtml(v.example)}"</div>
+                    </div>
+                    <div class="pt-1 flex justify-end">
+                        <button type="button" class="btn-save-vocab text-[11px] font-bold px-3 py-1 rounded-xl border transition flex items-center gap-1 ${
+                            isSaved ? "bg-amber-100 text-amber-800 border-amber-300" : "bg-white hover:opacity-85"
+                        }" style="border-color: var(--border-color)">
+                            <i class="fa-solid ${isSaved ? "fa-check" : "fa-bookmark"}"></i>
+                            <span>${isSaved ? "Đã lưu Flashcard" : "+ Lưu Flashcard"}</span>
+                        </button>
+                    </div>
+                `;
+
+                const saveBtn = card.querySelector(".btn-save-vocab");
+                saveBtn.onclick = () => {
+                    window.toggleSaveVocab(v);
+                    window.renderExplanationDetails(q, userSelected);
+                };
+
+                vocabGrid.appendChild(card);
+            });
+        };
+
+        // =========================================================================
+        // VOCABULARY NOTEBOOK & 3D FLASHCARD DECK
+        // =========================================================================
+        window.toggleSaveVocab = function(vocabObj) {
+            const existingIdx = state.savedVocab.findIndex(
+                item => item.word.toLowerCase() === vocabObj.word.toLowerCase()
+            );
+            if (existingIdx >= 0) {
+                state.savedVocab.splice(existingIdx, 1);
+                window.showToast(`Đã bỏ lưu từ "${vocabObj.word}".`, "info");
+            } else {
+                state.savedVocab.push({ ...vocabObj });
+                window.showToast(`Đã lưu "${vocabObj.word}" vào Sổ tay Flashcard!`, "success");
+            }
+            document.getElementById("notebookCountBadge").textContent = state.savedVocab.length;
+        };
+
+        window.renderNotebookView = function() {
+            const grid = document.getElementById("notebookCardsGrid");
+            const deckBox = document.getElementById("flashcardDeckContainer");
+
+            if (state.savedVocab.length === 0) {
+                deckBox.classList.add("hidden");
+                grid.innerHTML = `
+                    <div class="md:col-span-2 theme-card rounded-3xl p-10 text-center border-dashed space-y-2">
+                        <div class="w-12 h-12 rounded-2xl theme-accent-soft flex items-center justify-center mx-auto text-xl">
+                            <i class="fa-solid fa-bookmark"></i>
+                        </div>
+                        <h3 class="font-bold text-base">Sổ tay từ vựng đang trống</h3>
+                        <p class="text-xs theme-text-muted max-w-md mx-auto">Khi làm bài và xem giải thích từng câu, bạn hãy bấm nút <strong>"+ Lưu Flashcard"</strong> ở các từ vựng hay để gom vào đây ôn tập nhé!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = state.savedVocab.map((v, i) => `
+                <div class="theme-card rounded-2xl p-4 shadow-2xs flex flex-col justify-between gap-2">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <span class="font-bold text-base" style="color: var(--accent-text)">${escapeHtml(v.word)}</span>
+                                <span class="text-xs px-2 py-0.5 rounded theme-soft ml-1">${escapeHtml(v.pos)}</span>
+                                <span class="text-xs font-mono theme-text-muted ml-1.5">${escapeHtml(v.ipa)}</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="window.speakTextSafe('${escapeJs(v.word)}', 1.0)" class="w-7 h-7 rounded-lg theme-soft flex items-center justify-center">
+                                    <i class="fa-solid fa-volume-high text-xs" style="color: var(--accent-primary)"></i>
+                                </button>
+                                <button type="button" onclick="window.removeVocabAt(${i})" title="Xóa khỏi sổ tay" class="w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-50 flex items-center justify-center">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-sm font-semibold mt-1">${escapeHtml(v.meaningVi)}</p>
+                        <p class="text-xs theme-text-muted mt-0.5">Đồng nghĩa: ${escapeHtml(v.synonyms)}</p>
+                    </div>
+                    <p class="text-xs italic theme-text-muted pt-2 border-t" style="border-color: var(--border-color)">"${escapeHtml(v.example)}"</p>
+                </div>
+            `).join("");
+
+            if (!deckBox.classList.contains("hidden")) {
+                window.updateFlashcardUI();
+            }
+        };
+
+        window.removeVocabAt = function(index) {
+            state.savedVocab.splice(index, 1);
+            document.getElementById("notebookCountBadge").textContent = state.savedVocab.length;
+            if (state.flashcardIndex >= state.savedVocab.length) {
+                state.flashcardIndex = Math.max(0, state.savedVocab.length - 1);
+            }
+            window.renderNotebookView();
+        };
+
+        window.toggleFlashcardDeck = function() {
+            if (state.savedVocab.length === 0) {
+                window.showToast("Bạn hãy lưu ít nhất 1 từ vựng trước khi mở thẻ lật nhé!", "info");
+                return;
+            }
+            const deck = document.getElementById("flashcardDeckContainer");
+            deck.classList.toggle("hidden");
+            if (!deck.classList.contains("hidden")) {
+                state.flashcardIndex = 0;
+                state.isFlashcardFlipped = false;
+                window.updateFlashcardUI();
+            }
+        };
+
+        window.updateFlashcardUI = function() {
+            const v = state.savedVocab[state.flashcardIndex];
+            if (!v) return;
+            const inner = document.getElementById("flashcardCardInner");
+            if (state.isFlashcardFlipped) inner.classList.add("rotate-y-180");
+            else inner.classList.remove("rotate-y-180");
+
+            document.getElementById("fcPosTag").textContent = v.pos;
+            document.getElementById("fcWordText").textContent = v.word;
+            document.getElementById("fcIpaText").textContent = v.ipa;
+            document.getElementById("fcMeaningText").textContent = v.meaningVi;
+            document.getElementById("fcSynonymText").textContent = `Đồng nghĩa: ${v.synonyms}`;
+            document.getElementById("fcExampleText").textContent = `"${v.example}"`;
+            document.getElementById("fcIndexLabel").textContent = `Thẻ ${state.flashcardIndex + 1} / ${state.savedVocab.length}`;
+        };
+
+        window.flipFlashcard = function() {
+            state.isFlashcardFlipped = !state.isFlashcardFlipped;
+            window.updateFlashcardUI();
+        };
+
+        window.stepFlashcard = function(delta) {
+            const len = state.savedVocab.length;
+            if (len === 0) return;
+            state.flashcardIndex = (state.flashcardIndex + delta + len) % len;
+            state.isFlashcardFlipped = false;
+            window.updateFlashcardUI();
+        };
+
+        window.speakCurrentFlashcard = function(rate) {
+            const v = state.savedVocab[state.flashcardIndex];
+            if (v) window.speakTextSafe(v.word, rate);
+        };
+
+        window.copyNotebookText = function() {
+            if (state.savedVocab.length === 0) {
+                window.showToast("Chưa có từ vựng nào để sao chép!", "info");
+                return;
+            }
+            const text = state.savedVocab
+                .map((v, i) => `${i + 1}. ${v.word} (${v.pos}) ${v.ipa}: ${v.meaningVi} | VD: ${v.example}`)
+                .join("\n");
+
+            const tempArea = document.createElement("textarea");
+            tempArea.value = text;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            try {
+                document.execCommand("copy");
+                window.showToast("Đã sao chép toàn bộ danh sách từ vựng vào bộ nhớ tạm!", "success");
+            } catch (e) {
+                window.showToast("Không thể tự động sao chép trên trình duyệt này.", "error");
+            }
+            document.body.removeChild(tempArea);
+        };
+
+        // =========================================================================
+        // SUMMARY VIEW & FULL PDF / HTML REPORT EXPORT (NO POP-UP BLOCKING!)
+        // =========================================================================
+        window.renderSummaryView = function() {
+            const total = state.questions.length;
+            let answered = 0;
+            let correct = 0;
+            const partStats = {};
+            const missedTraps = [];
+
+            state.questions.forEach((q, idx) => {
+                const pName = q.part || "TOEIC";
+                if (!partStats[pName]) partStats[pName] = { total: 0, correct: 0 };
+                partStats[pName].total++;
+
+                const ans = state.userAnswers[idx];
+                if (ans) {
+                    answered++;
+                    if (ans === q.correctAnswer) {
+                        correct++;
+                        partStats[pName].correct++;
+                    } else {
+                        missedTraps.push(q.trapCategory);
+                    }
+                }
+            });
+
+            const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+            document.getElementById("lblSummaryAccuracy").textContent = `${accuracy}%`;
+
+            const statsGrid = document.getElementById("summaryPartStatsGrid");
+            statsGrid.innerHTML = Object.entries(partStats).map(([partName, st]) => {
+                const pct = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0;
+                return `
+                    <div class="theme-soft rounded-2xl p-4 border text-center space-y-1">
+                        <div class="text-xs font-bold uppercase tracking-wider theme-text-muted">${escapeHtml(partName)}</div>
+                        <div class="text-2xl font-extrabold font-serif-title">${st.correct}/${st.total}</div>
+                        <div class="text-xs font-semibold" style="color: var(--accent-text)">Đạt ${pct}%</div>
+                    </div>
+                `;
+            }).join("");
+
+            const adviceEl = document.getElementById("lblSummaryAdvice");
+            if (answered === 0) {
+                adviceEl.textContent = "Bạn chưa chọn đáp án nào. Hãy quay lại phần 'Luyện từng câu' để hoàn thành bài tập nhé!";
+            } else if (missedTraps.length === 0 && answered === total) {
+                adviceEl.textContent = "Tuyệt vời! Bạn đã trả lời đúng 100% các câu hỏi. Hãy xuất file PDF bên dưới để lưu làm minh chứng hoặc gửi nộp cho giáo viên nhé!";
+            } else {
+                const uniqueTraps = [...new Set(missedTraps)].slice(0, 4).join(", ");
+                adviceEl.textContent = `Bạn đã hoàn thành ${answered}/${total} câu và trả lời đúng ${correct} câu. ${
+                    uniqueTraps ? `Các dạng bẫy cần chú ý ôn lại: ${uniqueTraps}.` : ""
+                } Bạn có thể xuất file PDF đầy đủ bên dưới để xem lại toàn bộ giải thích của Gemini bất cứ lúc nào!`;
+            }
+        };
+
+        window.buildCompleteReportHtml = function() {
+            const studentName = document.getElementById("inputStudentName")?.value?.trim() || "Học viên tự luyện";
+            const timestamp = new Date().toLocaleString("vi-VN", {
+                hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric"
+            });
+
+            const total = state.questions.length;
+            let answered = 0;
+            let correct = 0;
+            state.questions.forEach((q, i) => {
+                if (state.userAnswers[i]) answered++;
+                if (state.userAnswers[i] === q.correctAnswer) correct++;
+            });
+            const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            let passagesHtml = "";
+            if (state.passages && state.passages.length > 0) {
+                passagesHtml = `
+                    <div style="margin-top: 22px;">
+                        <h2 style="font-size: 15px; font-weight: 800; border-bottom: 2px solid #1E293B; padding-bottom: 6px; margin-bottom: 12px; text-transform: uppercase;">
+                            I. Nội Dung Bài Đọc Tham Chiếu (Part 6 & Part 7)
+                        </h2>
+                        ${state.passages.map(p => `
+                            <div class="print-avoid-break" style="border: 1px solid #CBD5E1; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #F8FAFC;">
+                                <div style="font-weight: 700; font-size: 13px; color: #0F172A; margin-bottom: 6px;">
+                                    [${escapeHtml(p.part)}] ${escapeHtml(p.title)}
+                                </div>
+                                <div style="font-size: 12px; line-height: 1.6; white-space: pre-line; color: #334155;">${escapeHtml(p.content)}</div>
+                            </div>
+                        `).join("")}
+                    </div>
+                `;
+            }
+
+            const questionsHtml = state.questions.map((q, idx) => {
+                const userAns = state.userAnswers[idx];
+                const isCorrect = userAns === q.correctAnswer;
+
+                const statusTag = !userAns
+                    ? `<span style="background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 11px;">CHƯA CHỌN</span>`
+                    : isCorrect
+                        ? `<span style="background: #DCFCE7; color: #166534; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 11px;">✓ ĐÚNG (Chọn ${userAns})</span>`
+                        : `<span style="background: #FEE2E2; color: #991B1B; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 11px;">✗ SAI (Chọn ${userAns} • Đáp án: ${q.correctAnswer})</span>`;
+
+                const optionsHtml = ["A", "B", "C", "D"].map(letter => {
+                    const isRight = letter === q.correctAnswer;
+                    const isWrongChoice = userAns && letter === userAns && !isRight;
+                    let bg = "#FFFFFF";
+                    let border = "#E2E8F0";
+                    let label = "";
+
+                    if (isRight) {
+                        bg = "#F0FDF4";
+                        border = "#22C55E";
+                        label = ` <strong style="color:#15803D;">[Đáp án đúng]</strong>`;
+                    } else if (isWrongChoice) {
+                        bg = "#FEF2F2";
+                        border = "#EF4444";
+                        label = ` <strong style="color:#B91C1C;">[Học viên chọn]</strong>`;
+                    }
+
+                    return `
+                        <div style="padding: 6px 10px; margin-bottom: 4px; border: 1px solid ${border}; background: ${bg}; border-radius: 6px; font-size: 12px;">
+                            <strong>(${letter})</strong> ${escapeHtml(q.options[letter] || "")}${label}
+                        </div>
+                    `;
+                }).join("");
+
+                const vocabItems = (q.coreVocabulary || []).map(v => `
+                    <li style="margin-bottom: 3px;">
+                        <strong>${escapeHtml(v.word)}</strong> (${escapeHtml(v.pos)}) <span style="font-family: monospace; color: #475569;">${escapeHtml(v.ipa)}</span>: ${escapeHtml(v.meaningVi)}
+                        ${v.synonyms ? ` — <em>Đồng nghĩa: ${escapeHtml(v.synonyms)}</em>` : ""}
+                    </li>
+                `).join("");
+
+                return `
+                    <div class="print-avoid-break" style="border: 1px solid #CBD5E1; border-radius: 12px; padding: 15px; margin-bottom: 14px; background: #FFFFFF;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 8px; margin-bottom: 10px;">
+                            <div>
+                                <span style="background: #1E293B; color: #FFFFFF; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">${escapeHtml(q.part)}</span>
+                                <strong style="font-size: 14px; margin-left: 6px;">Câu ${q.number || (idx + 1)}</strong>
+                                <span style="font-size: 11px; color: #475569; margin-left: 8px;">(${escapeHtml(q.trapCategory)})</span>
+                            </div>
+                            <div>${statusTag}</div>
+                        </div>
+
+                        <p style="font-size: 13px; font-weight: 600; margin-bottom: 10px; color: #0F172A;">${escapeHtml(q.stem)}</p>
+
+                        <div style="margin-bottom: 10px;">${optionsHtml}</div>
+
+                        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 12px;">
+                            <div style="font-weight: 700; color: #1E293B; margin-bottom: 3px;">Dịch nghĩa câu hỏi & 4 phương án:</div>
+                            <div style="white-space: pre-line; color: #334155; line-height: 1.5;">${escapeHtml(q.translationVi)}</div>
+                        </div>
+
+                        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 12px;">
+                            <div style="font-weight: 700; color: #166534; margin-bottom: 3px;">Giải thích chi tiết từ Gemini AI:</div>
+                            <div style="white-space: pre-line; color: #14532D; line-height: 1.55;">${escapeHtml(q.detailedReasoningVi)}</div>
+                        </div>
+
+                        ${q.evidenceQuote && q.evidenceQuote.trim() !== "" ? `
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; color: #78350F;">
+                                <strong>Dẫn chứng trong bài đọc:</strong> <em>"${escapeHtml(q.evidenceQuote)}"</em>
+                            </div>
+                        ` : ""}
+
+                        ${vocabItems ? `
+                            <div style="font-size: 11.5px; color: #334155; padding-top: 6px; border-top: 1px dashed #CBD5E1;">
+                                <strong>Từ vựng trọng tâm câu ${q.number || (idx + 1)}:</strong>
+                                <ul style="margin: 4px 0 0 18px; padding: 0;">${vocabItems}</ul>
+                            </div>
+                        ` : ""}
+                    </div>
+                `;
+            }).join("");
+
+            let savedNotebookHtml = "";
+            if (state.savedVocab && state.savedVocab.length > 0) {
+                savedNotebookHtml = `
+                    <div class="print-avoid-break" style="margin-top: 22px;">
+                        <h2 style="font-size: 15px; font-weight: 800; border-bottom: 2px solid #1E293B; padding-bottom: 6px; margin-bottom: 12px; text-transform: uppercase;">
+                            III. Sổ Tay Từ Vựng Học Viên Đã Lưu (${state.savedVocab.length} từ)
+                        </h2>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                            <thead>
+                                <tr style="background: #F1F5F9; text-align: left;">
+                                    <th style="border: 1px solid #CBD5E1; padding: 8px;">Từ vựng</th>
+                                    <th style="border: 1px solid #CBD5E1; padding: 8px;">Phát âm</th>
+                                    <th style="border: 1px solid #CBD5E1; padding: 8px;">Nghĩa & Đồng nghĩa</th>
+                                    <th style="border: 1px solid #CBD5E1; padding: 8px;">Câu ví dụ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${state.savedVocab.map(v => `
+                                    <tr>
+                                        <td style="border: 1px solid #CBD5E1; padding: 7px;"><strong>${escapeHtml(v.word)}</strong> (${escapeHtml(v.pos)})</td>
+                                        <td style="border: 1px solid #CBD5E1; padding: 7px; font-family: monospace;">${escapeHtml(v.ipa)}</td>
+                                        <td style="border: 1px solid #CBD5E1; padding: 7px;">${escapeHtml(v.meaningVi)}<br><em style="color:#475569;">${escapeHtml(v.synonyms)}</em></td>
+                                        <td style="border: 1px solid #CBD5E1; padding: 7px; font-style: italic;">"${escapeHtml(v.example)}"</td>
+                                    </tr>
+                                `).join("")}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            return `
+                <div style="border-bottom: 3px solid #1E293B; padding-bottom: 14px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #475569;">TOEIC READING AI STUDIO • BÁO CÁO KẾT QUẢ LUYỆN ĐỀ</div>
+                        <h1 style="font-size: 21px; font-weight: 800; margin: 4px 0;">PHIẾU KẾT QUẢ & GIẢI THÍCH CHI TIẾT</h1>
+                        <div style="font-size: 13px; color: #334155; margin-top: 4px;">
+                            <strong>Học viên:</strong> ${escapeHtml(studentName)} &nbsp;|&nbsp; <strong>Thời gian xuất:</strong> ${escapeHtml(timestamp)}
+                        </div>
+                    </div>
+                    <div style="text-align: right; background: #F1F5F9; padding: 10px 16px; border-radius: 10px; border: 1px solid #CBD5E1;">
+                        <div style="font-size: 11px; font-weight: 700; color: #475569;">TỔNG ĐIỂM CHÍNH XÁC</div>
+                        <div style="font-size: 22px; font-weight: 800; color: #0F172A;">${correct}/${total} (${accuracy}%)</div>
+                        <div style="font-size: 11px; color: #64748B;">Đã làm: ${answered}/${total} câu</div>
+                    </div>
+                </div>
+                ${passagesHtml}
+                <div style="margin-top: 20px;">
+                    <h2 style="font-size: 15px; font-weight: 800; border-bottom: 2px solid #1E293B; padding-bottom: 6px; margin-bottom: 14px; text-transform: uppercase;">
+                        ${passagesHtml ? "II." : "I."} Chi Tiết Từng Câu Hỏi, Đáp Án & Lời Giải Thích Của Gemini
+                    </h2>
+                    ${questionsHtml}
+                </div>
+                ${savedNotebookHtml}
+            `;
+        };
+
+        window.exportFullReport = function(mode = "print") {
+            try {
+                if (!state.questions || state.questions.length === 0) {
+                    window.showToast("Chưa có dữ liệu bài làm để xuất báo cáo!", "error");
+                    return;
+                }
+
+                window.stopSpeech();
+                const reportHtml = window.buildCompleteReportHtml();
+
+                if (mode === "print") {
+                    const printArea = document.getElementById("printableReportArea");
+                    printArea.innerHTML = reportHtml;
+                    window.showToast("Đang mở hộp thoại lưu File PDF! Bạn chọn 'Lưu dưới dạng PDF (Save as PDF)' nhé.", "info");
+                    setTimeout(() => {
+                        window.print();
+                    }, 300);
+                } else {
+                    // Download standalone self-contained HTML report file (easy to send via Zalo/Classroom)
+                    const studentName = document.getElementById("inputStudentName")?.value?.trim() || "Hoc_Vien";
+                    const safeFileName = studentName.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]+/g, "_");
+                    const fullStandaloneDoc = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bao cao TOEIC Reading - ${escapeHtml(studentName)}</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; color: #0F172A; background: #F8FAFC; margin: 0; padding: 20px; }
+  .container { max-width: 850px; margin: 0 auto; background: #FFFFFF; padding: 28px; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+  .print-btn { background: #1E293B; color: #FFFFFF; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-bottom: 18px; }
+  @media print { .print-btn { display: none !important; } body { background: #FFFFFF; padding: 0; } .container { box-shadow: none; padding: 0; } }
+</style>
+</head>
+<body>
+  <div class="container">
+    <button class="print-btn" onclick="window.print()">🖨️ In hoặc Lưu thành File PDF</button>
+    ${reportHtml}
+  </div>
+</body>
+</html>`;
+
+                    const blob = new Blob([fullStandaloneDoc], { type: "text/html;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `Ket_Qua_TOEIC_Reading_${safeFileName}.html`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    window.showToast("Đã tải xong tệp báo cáo hoàn chỉnh! Học viên có thể gửi file này qua Zalo/Classroom hoặc mở lên bấm Lưu PDF.", "success");
+                }
+            } catch (err) {
+                console.error("Export report error:", err);
+                window.showToast("Có lỗi khi xuất báo cáo. Bạn thử chọn nút 'Tải File Báo Cáo (.html)' bên cạnh nhé!", "error");
+            }
+        };
+
+        // =========================================================================
+        // HTML / JS ESCAPING UTILITIES
+        // =========================================================================
+        function escapeHtml(val) {
+            if (val === null || val === undefined) return "";
+            return String(val)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function escapeJs(val) {
+            if (!val) return "";
+            return String(val)
+                .replace(/\\/g, "\\\\")
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '\\"')
+                .replace(/\r?\n/g, " ");
+        }
+
+        // =========================================================================
+        // DOMCONTENTLOADED INITIALIZER
+        // =========================================================================
+        document.addEventListener("DOMContentLoaded", () => {
+            try {
+                let savedTheme = "matcha";
+                try {
+                    savedTheme = localStorage.getItem("toeic_studio_theme") || "matcha";
+                } catch (e) {}
+                window.setTheme(savedTheme);
+            } catch (initErr) {
+                console.error("Initialization error:", initErr);
+            }
+        });
+    </script>
+</body>
+</html>
